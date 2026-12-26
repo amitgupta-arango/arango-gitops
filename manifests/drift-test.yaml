@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: drift-test
+  namespace: arango
+data:
+  value: "from-git"
