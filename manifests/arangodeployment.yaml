@@ -1,0 +1,112 @@
+apiVersion: database.arangodb.com/v1
+kind: ArangoDeployment
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: '{"apiVersion":"database.arangodb.com/v1","kind":"ArangoDeployment","metadata":{"annotations":{},"name":"deployment-example","namespace":"arango"},"spec":{"architecture":["arm64"],"coordinators":{"args":["--vector-index"],"count":2},"dbservers":{"args":["--vector-index"],"count":3},"gateway":{"dynamic":true,"enabled":true},"gateways":{"count":1},"image":"arangodb/enterprise:3.12.14","license":{"secretName":"arango-license-key"},"mode":"Cluster"}}
+
+      '
+  finalizers:
+  - database.arangodb.com/remove-child-finalizers
+  name: deployment-example
+  namespace: arango
+spec:
+  agents:
+    count: 3
+    resources: {}
+    volumeClaimTemplate:
+      metadata: {}
+      spec:
+        accessModes:
+        - ReadWriteOnce
+        resources:
+          requests:
+            storage: 8Gi
+        volumeMode: Filesystem
+      status: {}
+  annotations: {}
+  architecture:
+  - arm64
+  auth:
+    jwtSecretName: deployment-example-jwt
+  bootstrap:
+    passwordSecretNames:
+      root: None
+  chaos:
+    interval: 60000000000
+    kill-pod-probability: 50
+  coordinators:
+    args:
+    - --vector-index
+    count: 2
+    resources: {}
+  dbservers:
+    args:
+    - --vector-index
+    - --rocksdb.enable-statistics=true
+    count: 3
+    resources: {}
+    volumeClaimTemplate:
+      metadata: {}
+      spec:
+        accessModes:
+        - ReadWriteOnce
+        resources:
+          requests:
+            storage: 8Gi
+        volumeMode: Filesystem
+      status: {}
+  environment: Development
+  externalAccess: {}
+  gateway:
+    dynamic: true
+    enabled: true
+  gateways:
+    count: 1
+    resources: {}
+  image: arangodb/enterprise:3.12.14
+  imagePullPolicy: IfNotPresent
+  license:
+    secretName: arango-license-key
+  lifecycle:
+    resources: {}
+  metrics:
+    authentication:
+      jwtTokenSecretName: deployment-example-exporter-jwt-token
+    enabled: true
+    resources: {}
+  mode: Cluster
+  rocksdb:
+    encryption: {}
+  single:
+    resources: {}
+    volumeClaimTemplate:
+      metadata: {}
+      spec:
+        accessModes:
+        - ReadWriteOnce
+        resources:
+          requests:
+            storage: 8Gi
+        volumeMode: Filesystem
+      status: {}
+  storageEngine: RocksDB
+  sync:
+    auth:
+      clientCASecretName: deployment-example-sync-client-auth-ca
+      jwtSecretName: deployment-example-sync-jwt
+    externalAccess: {}
+    image: null
+    monitoring:
+      tokenSecretName: deployment-example-sync-mt
+    tls:
+      caSecretName: deployment-example-sync-ca
+      ttl: 2610h
+  syncmasters:
+    count: 0
+    resources: {}
+  syncworkers:
+    count: 0
+    resources: {}
+  tls:
+    caSecretName: deployment-example-ca
+    ttl: 2610h

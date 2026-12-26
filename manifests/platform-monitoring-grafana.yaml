@@ -1,0 +1,338 @@
+---
+# Source: platform-monitoring-grafana/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+automountServiceAccountToken: false
+metadata:
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+  name: platform-monitoring-grafana
+  namespace: arango
+---
+# Source: platform-monitoring-grafana/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+    app.kubernetes.io/component: admin-secret
+type: Opaque
+data:
+  
+  admin-user: "YWRtaW4="
+  admin-password: "eXg2TlY2RUFmUGE4bWY5WDhMcVJXWUE3Y1dnQ3RPUWU0dHZaMWtHQQ=="
+  ldap-toml: ""
+---
+# Source: platform-monitoring-grafana/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+data:
+  
+  grafana.ini: |
+    [analytics]
+    check_for_updates = true
+    [auth]
+    disable_login_form = true
+    [auth.anonymous]
+    enabled = true
+    org_role = Admin
+    [grafana_net]
+    url = https://grafana.net
+    [log]
+    mode = console
+    [paths]
+    data = /var/lib/grafana/
+    logs = /var/log/grafana
+    plugins = /var/lib/grafana/plugins
+    provisioning = /etc/grafana/provisioning
+    [security]
+    allow_embedding = true
+    [server]
+    domain = ''
+    root_url = %(protocol)s://%(domain)s/grafana/
+    serve_from_sub_path = true
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+    - access: proxy
+      isDefault: true
+      name: Prometheus
+      type: prometheus
+      url: http://platform-monitoring-prometheus-server/prometheus/
+  dashboardproviders.yaml: |
+    apiVersion: 1
+    providers:
+    - disableDeletion: false
+      editable: true
+      folder: Platform
+      name: platform
+      options:
+        path: /etc/grafana/dashboards/custom-dashboard.json
+      orgId: 1
+      type: file
+---
+# Source: platform-monitoring-grafana/templates/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+  finalizers:
+    - kubernetes.io/pvc-protection
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "10Gi"
+---
+# Source: platform-monitoring-grafana/templates/role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+rules: []
+---
+# Source: platform-monitoring-grafana/templates/rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: platform-monitoring-grafana
+subjects:
+- kind: ServiceAccount
+  name: platform-monitoring-grafana
+  namespace: arango
+---
+# Source: platform-monitoring-grafana/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+spec:
+  type: ClusterIP
+  ports:
+    - name: service
+      port: 80
+      protocol: TCP
+      targetPort: grafana
+  selector:
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+---
+# Source: platform-monitoring-grafana/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    profiles.arangodb.com/deployment: deployment-example
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/name: platform-monitoring-grafana
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    app.kubernetes.io/version: "13.1.6"
+  annotations:
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      profiles.arangodb.com/deployment: deployment-example
+      app.kubernetes.io/name: platform-monitoring-grafana
+      app.kubernetes.io/instance: platform-monitoring-grafana
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        profiles.arangodb.com/deployment: deployment-example
+        helm.sh/chart: platform-monitoring-grafana-v0.0.10
+        app.kubernetes.io/name: platform-monitoring-grafana
+        app.kubernetes.io/instance: platform-monitoring-grafana
+        app.kubernetes.io/version: "13.1.6"
+      annotations:
+        checksum/config: b1c08876cfbe4af90c09231637394528afdc26558b8a50a03c19495b3fa509c2
+        checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
+        checksum/secret: c443eb6b928af62aa283d53fedcb53a7088508e6a86f0d70b9c983464b8a14e3
+        kubectl.kubernetes.io/default-container: platform-monitoring-grafana
+    spec:
+      
+      serviceAccountName: platform-monitoring-grafana
+      automountServiceAccountToken: true
+      shareProcessNamespace: false
+      securityContext:
+        fsGroup: 472
+        runAsGroup: 472
+        runAsNonRoot: true
+        runAsUser: 472
+      initContainers:
+        - name: init-chown-data
+          image: "registry.license.arango.ai/platform-monitoring/grafana:v0.0.10"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            capabilities:
+              add:
+              - CHOWN
+              drop:
+              - ALL
+            readOnlyRootFilesystem: false
+            runAsNonRoot: false
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - chown
+            - -R
+            - 472:472
+            - /var/lib/grafana
+          volumeMounts:
+            - name: storage
+              mountPath: "/var/lib/grafana"
+      enableServiceLinks: true
+      containers:
+        - name: grafana
+          image: "registry.license.arango.ai/platform-monitoring/grafana:v0.0.10"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: config
+              mountPath: "/etc/grafana/grafana.ini"
+              subPath: grafana.ini
+            - name: storage
+              mountPath: "/var/lib/grafana"
+            - name: config
+              mountPath: "/etc/grafana/provisioning/datasources/datasources.yaml"
+              subPath: "datasources.yaml"
+            - name: config
+              mountPath: "/etc/grafana/provisioning/dashboards/dashboardproviders.yaml"
+              subPath: "dashboardproviders.yaml"
+          ports:
+            - name: grafana
+              containerPort: 3000
+              protocol: TCP
+            - name: gossip-tcp
+              containerPort: 9094
+              protocol: TCP
+            - name: gossip-udp
+              containerPort: 9094
+              protocol: UDP
+            - name: profiling
+              containerPort: 6060
+              protocol: TCP
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: platform-monitoring-grafana
+                  key: admin-user
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: platform-monitoring-grafana
+                  key: admin-password
+            - name: GF_PATHS_DATA
+              value: /var/lib/grafana/
+            - name: GF_PATHS_LOGS
+              value: /var/log/grafana
+            - name: GF_PATHS_PLUGINS
+              value: /var/lib/grafana/plugins
+            - name: GF_PATHS_PROVISIONING
+              value: /etc/grafana/provisioning
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 60
+            timeoutSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+      volumes:
+        - name: config
+          configMap:
+            name: platform-monitoring-grafana
+        - name: storage
+          persistentVolumeClaim:
+            claimName: platform-monitoring-grafana
+---
+# Source: platform-monitoring-grafana/templates/route-arango.yaml
+apiVersion: "networking.arangodb.com/v1alpha1"
+kind: "ArangoRoute"
+metadata:
+  name: platform-monitoring-grafana
+  namespace: arango
+  labels:
+    app.kubernetes.io/name: platform-monitoring-grafana
+    helm.sh/chart: platform-monitoring-grafana-v0.0.10
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/instance: platform-monitoring-grafana
+    release: platform-monitoring-grafana
+spec:
+  deployment: deployment-example
+  destination:
+    service:
+      name: platform-monitoring-grafana
+      port: 80
+    schema: http
+    path: "/grafana/"
+    authentication:
+      type: required
+      passMode: pass
+  route:
+    path: "/grafana/"
+
